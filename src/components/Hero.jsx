@@ -26,7 +26,7 @@ export default function Hero() {
   return (
     <section
       id="home"
-      className="relative flex items-center justify-center px-4 py-5 md:py-6 min-h-[calc(100vh-64px)] overflow-hidden"
+      className="relative flex items-start md:items-center justify-center px-4 pt-4 pb-6 md:py-6 min-h-[calc(100svh-48px)] md:min-h-[calc(100vh-64px)] overflow-hidden"
     >
       {/* Background */}
       <div className="absolute inset-0 bg-[#f8f6f2]" />
