@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", serif;
+  --font-display: "EB Garamond", serif;
+  --font-sans: "Montserrat", sans-serif;
+
+  --color-ivory: #faf9f6;
+  --color-ivory-dark: #f0ebe4;
+  --color-cream: #f7f4ef;
+
+  --color-pink: #d4a0ac;
+  --color-pink-light: #efd5d9;
+  --color-pink-lighter: #f8ecee;
+  --color-pink-dark: #b5627a;
+  --color-rose: #dbb5bb;
+  --color-blush: #e8c9cc;
+
+  --color-green: #8aaa8b;
+  --color-green-light: #c2d4c0;
+  --color-green-lighter: #e3ede2;
+  --color-green-dark: #6a8e6b;
+  --color-sage: #9bb89a;
+  --color-sage-dark: #7a9e7a;
+
+  --color-blue: #9bb0c4;
+  --color-blue-light: #cdd8e4;
+  --color-blue-lighter: #e8eef4;
+
+  --color-charcoal: #3a3a3a;
+  --color-warm-gray: #7a7570;
+  --color-gold: #c9a96e;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-ivory);
+  color: var(--color-charcoal);
+}
+
+::selection {
+  background-color: var(--color-pink-light);
+  color: var(--color-charcoal);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--color-sage);
+  outline-offset: 2px;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float 3s ease-in-out 1.5s infinite;
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.8s ease-out forwards;
+}
+
+.animate-fade-in {
+  animation: fadeIn 1.2s ease-out forwards;
+}
+
+.animate-scale-in {
+  animation: scaleIn 1s ease-out forwards;
+}
+
+.animate-delay-200 { animation-delay: 200ms; }
+.animate-delay-400 { animation-delay: 400ms; }
+.animate-delay-600 { animation-delay: 600ms; }
+.animate-delay-800 { animation-delay: 800ms; }
