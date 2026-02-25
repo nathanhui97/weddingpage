@@ -64,11 +64,11 @@ export default function Hero() {
                 Together with their families
               </p>
               <h1 className="font-display text-[26px] md:text-[34px] lg:text-[40px] text-charcoal tracking-[0.04em] leading-snug font-medium">
-                Nathan
+                Nicole
                 <span className="font-display italic text-sage mx-2 text-xl md:text-[28px] lg:text-[34px] align-middle font-normal">
                   &amp;
                 </span>
-                Nicole
+                Nathan
               </h1>
               <p className="mt-1 text-[9px] md:text-[10px] tracking-[0.3em] uppercase text-warm-gray font-sans">
                 invite you to celebrate their wedding
