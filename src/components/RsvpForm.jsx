@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function RsvpForm({ submitted, onSubmit }) {
   const [attending, setAttending] = useState(null);
@@ -6,8 +6,34 @@ export default function RsvpForm({ submitted, onSubmit }) {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [plusCount, setPlusCount] = useState(0);
+  const [guestNames, setGuestNames] = useState([]);
+  const [kidsCount, setKidsCount] = useState(0);
+  const [kidNames, setKidNames] = useState([]);
+  const [allergies, setAllergies] = useState("");
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
+  useEffect(() => {
+    setGuestNames((prev) => {
+      if (plusCount === prev.length) return prev;
+      if (plusCount > prev.length) {
+        return [...prev, ...Array(plusCount - prev.length).fill("")];
+      }
+      return prev.slice(0, plusCount);
+    });
+  }, [plusCount]);
+
+  useEffect(() => {
+    setKidNames((prev) => {
+      if (kidsCount === prev.length) return prev;
+      if (kidsCount > prev.length) {
+        return [...prev, ...Array(kidsCount - prev.length).fill("")];
+      }
+      return prev.slice(0, kidsCount);
+    });
+  }, [kidsCount]);
 
   const validate = () => {
     const errs = {};
@@ -15,15 +41,103 @@ export default function RsvpForm({ submitted, onSubmit }) {
     if (!firstName.trim()) errs.firstName = true;
     if (!lastName.trim()) errs.lastName = true;
     if (attending && !email.trim()) errs.email = true;
+    if (attending && plusCount > 0) {
+      const guestNameErrs = Array.from({ length: plusCount }, (_, i) => {
+        const n = guestNames[i];
+        return !(n ?? "").trim();
+      });
+      if (guestNameErrs.some(Boolean)) errs.guestNames = guestNameErrs;
+    }
+    if (attending && kidsCount > 0) {
+      const kidNameErrs = Array.from({ length: kidsCount }, (_, i) => {
+        const n = kidNames[i];
+        return !(n ?? "").trim();
+      });
+      if (kidNameErrs.some(Boolean)) errs.kidNames = kidNameErrs;
+    }
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
-    console.log("RSVP Submitted:", { attending, firstName, lastName, email, plusCount, message });
-    onSubmit();
+
+    const url = import.meta.env.VITE_GOOGLE_SCRIPT_URL;
+    if (!url || typeof url !== "string" || !url.trim()) {
+      setSubmitError(
+        "RSVP isn’t connected yet. Add VITE_GOOGLE_SCRIPT_URL to your environment (see .env.example)."
+      );
+      return;
+    }
+
+    const payload = {
+      attending,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      email: email.trim(),
+      plusCount,
+      guestNames:
+        plusCount > 0
+          ? Array.from({ length: plusCount }, (_, i) => (guestNames[i] ?? "").trim())
+          : [],
+      kidsCount,
+      kidNames:
+        kidsCount > 0
+          ? Array.from({ length: kidsCount }, (_, i) => (kidNames[i] ?? "").trim())
+          : [],
+      allergies: allergies.trim() || undefined,
+      message: message.trim(),
+    };
+
+    setSubmitError("");
+    setSubmitting(true);
+    try {
+      const res = await fetch(url.trim(), {
+        method: "POST",
+        body: JSON.stringify(payload),
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+      });
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+      if (!res.ok || !data?.ok) {
+        const msg =
+          (data && typeof data.error === "string" && data.error) ||
+          text ||
+          `Request failed (${res.status})`;
+        throw new Error(msg);
+      }
+      onSubmit();
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : "Something went wrong. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const setGuestNameAt = (index, value) => {
+    setGuestNames((prev) => {
+      const next = [...prev];
+      while (next.length <= index) next.push("");
+      next[index] = value;
+      return next;
+    });
+  };
+
+  const setKidNameAt = (index, value) => {
+    setKidNames((prev) => {
+      const next = [...prev];
+      while (next.length <= index) next.push("");
+      next[index] = value;
+      return next;
+    });
   };
 
   if (submitted) {
@@ -155,11 +269,14 @@ export default function RsvpForm({ submitted, onSubmit }) {
                 )}
               </div>
 
-              {/* Plus count */}
+              {/* Plus-one (max 1 adult guest) */}
               <div className="bg-ivory/50 rounded-xl p-5 border border-green-light/20">
-                <label className="block text-xs tracking-wider uppercase text-warm-gray font-medium mb-2">
-                  Number of additional guests
+                <label className="block text-xs tracking-wider uppercase text-warm-gray font-medium mb-1">
+                  Plus-one (adult)
                 </label>
+                <p className="text-xs text-warm-gray mb-3">
+                  You may bring one guest. Children are counted separately below.
+                </p>
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
@@ -173,17 +290,143 @@ export default function RsvpForm({ submitted, onSubmit }) {
                   </span>
                   <button
                     type="button"
-                    onClick={() => setPlusCount(Math.min(10, plusCount + 1))}
+                    onClick={() => setPlusCount(Math.min(1, plusCount + 1))}
+                    disabled={plusCount >= 1}
+                    className="w-9 h-9 rounded-lg border border-green-light/40 bg-white text-charcoal flex items-center justify-center hover:border-sage transition-colors text-lg disabled:opacity-40 disabled:pointer-events-none"
+                  >
+                    +
+                  </button>
+                  <span className="text-xs text-warm-gray ml-1">
+                    {plusCount === 0 ? "No plus-one" : "1 plus-one"}
+                  </span>
+                </div>
+              </div>
+
+              {plusCount > 0 && (
+                <div className="bg-ivory/50 rounded-xl p-5 border border-green-light/20">
+                  <h3 className="font-serif text-lg text-charcoal mb-1">
+                    Plus-one name
+                  </h3>
+                  <p className="text-xs text-warm-gray mb-4">
+                    Please enter your guest&apos;s full name.
+                  </p>
+                  <div className="space-y-3">
+                    {Array.from({ length: plusCount }, (_, i) => (
+                      <div key={i}>
+                        <label
+                          htmlFor={`guest-name-${i}`}
+                          className="block text-xs font-medium text-warm-gray mb-1.5"
+                        >
+                          Full name
+                        </label>
+                        <input
+                          id={`guest-name-${i}`}
+                          type="text"
+                          value={guestNames[i] ?? ""}
+                          onChange={(e) => setGuestNameAt(i, e.target.value)}
+                          placeholder="Full name"
+                          className={`w-full px-4 py-2.5 rounded-lg bg-white border text-sm ${
+                            errors.guestNames?.[i]
+                              ? "border-pink-dark"
+                              : "border-green-light/40"
+                          } placeholder:text-warm-gray/40`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  {errors.guestNames?.some(Boolean) && (
+                    <p className="text-pink-dark text-xs mt-3">
+                      Please enter your plus-one&apos;s full name.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Children */}
+              <div className="bg-ivory/50 rounded-xl p-5 border border-green-light/20">
+                <h3 className="font-serif text-lg text-charcoal mb-1">Children</h3>
+                <p className="text-xs text-warm-gray mb-3">
+                  How many children will join you? We&apos;ll ask for each child&apos;s name
+                  for our headcount.
+                </p>
+                <div className="flex items-center gap-3 mb-4">
+                  <button
+                    type="button"
+                    onClick={() => setKidsCount(Math.max(0, kidsCount - 1))}
+                    className="w-9 h-9 rounded-lg border border-green-light/40 bg-white text-charcoal flex items-center justify-center hover:border-sage transition-colors text-lg"
+                  >
+                    &minus;
+                  </button>
+                  <span className="font-serif text-xl text-charcoal w-8 text-center tabular-nums">
+                    {kidsCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setKidsCount(Math.min(6, kidsCount + 1))}
                     className="w-9 h-9 rounded-lg border border-green-light/40 bg-white text-charcoal flex items-center justify-center hover:border-sage transition-colors text-lg"
                   >
                     +
                   </button>
                   <span className="text-xs text-warm-gray ml-1">
-                    {plusCount === 0
-                      ? "Just me"
-                      : `+ ${plusCount} guest${plusCount > 1 ? "s" : ""}`}
+                    {kidsCount === 0
+                      ? "No children"
+                      : `${kidsCount} child${kidsCount > 1 ? "ren" : ""}`}
                   </span>
                 </div>
+
+                {kidsCount > 0 && (
+                  <div className="space-y-3 pt-2 border-t border-green-light/20">
+                    {Array.from({ length: kidsCount }, (_, i) => (
+                      <div key={i}>
+                        <label
+                          htmlFor={`kid-name-${i}`}
+                          className="block text-xs font-medium text-warm-gray mb-1.5"
+                        >
+                          Child {i + 1}
+                        </label>
+                        <input
+                          id={`kid-name-${i}`}
+                          type="text"
+                          value={kidNames[i] ?? ""}
+                          onChange={(e) => setKidNameAt(i, e.target.value)}
+                          placeholder="Full name"
+                          className={`w-full px-4 py-2.5 rounded-lg bg-white border text-sm ${
+                            errors.kidNames?.[i]
+                              ? "border-pink-dark"
+                              : "border-green-light/40"
+                          } placeholder:text-warm-gray/40`}
+                        />
+                      </div>
+                    ))}
+                    {errors.kidNames?.some(Boolean) && (
+                      <p className="text-pink-dark text-xs mt-1">
+                        Please enter a name for each child.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="rsvp-allergies"
+                  className="block text-sm font-medium text-charcoal mb-2"
+                >
+                  Allergies &amp; dietary restrictions{" "}
+                  <span className="text-warm-gray font-normal">(optional)</span>
+                </label>
+                <p className="text-xs text-warm-gray mb-2">
+                  Help our caterers plan safely—list anything we should know, by person if
+                  helpful.
+                </p>
+                <textarea
+                  id="rsvp-allergies"
+                  value={allergies}
+                  onChange={(e) => setAllergies(e.target.value)}
+                  rows={3}
+                  placeholder="e.g. nut allergy, vegetarian, gluten-free…"
+                  className="w-full px-4 py-3 rounded-xl bg-ivory border border-green-light/50 text-sm placeholder:text-warm-gray/40 resize-none"
+                />
               </div>
             </div>
           )}
@@ -205,11 +448,25 @@ export default function RsvpForm({ submitted, onSubmit }) {
                 />
               </div>
 
+              {submitError && (
+                <p
+                  className="mb-4 text-sm text-pink-dark text-center leading-relaxed"
+                  role="alert"
+                >
+                  {submitError}
+                </p>
+              )}
+
               <button
                 type="submit"
-                className="w-full py-4 bg-sage text-white text-sm font-medium tracking-widest uppercase rounded-xl hover:bg-sage-dark transition-colors shadow-md hover:shadow-lg"
+                disabled={submitting}
+                className="w-full py-4 bg-sage text-white text-sm font-medium tracking-widest uppercase rounded-xl hover:bg-sage-dark transition-colors shadow-md hover:shadow-lg disabled:opacity-60 disabled:pointer-events-none"
               >
-                {attending === false ? "Send Regrets" : "Send RSVP"}
+                {submitting
+                  ? "Sending…"
+                  : attending === false
+                    ? "Send Regrets"
+                    : "Send RSVP"}
               </button>
             </>
           )}

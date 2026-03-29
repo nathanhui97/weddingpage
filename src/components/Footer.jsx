@@ -3,7 +3,7 @@ export default function Footer() {
     <footer className="py-14 px-6 bg-sage/12 border-t border-sage/15">
       <div className="max-w-4xl mx-auto text-center">
         <h2 className="font-serif text-2xl md:text-3xl text-charcoal/80 mb-1">
-          Nathan & Nicole
+          Nicole & Nathan
         </h2>
         <p className="font-serif text-base text-rose italic">
           June 7, 2026 &bull; Burlington
