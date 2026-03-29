@@ -63,14 +63,6 @@ export default function RsvpForm({ submitted, onSubmit }) {
     e.preventDefault();
     if (!validate()) return;
 
-    const url = import.meta.env.VITE_GOOGLE_SCRIPT_URL;
-    if (!url || typeof url !== "string" || !url.trim()) {
-      setSubmitError(
-        "RSVP isn’t connected yet. Add VITE_GOOGLE_SCRIPT_URL to your environment (see .env.example)."
-      );
-      return;
-    }
-
     const payload = {
       attending,
       firstName: firstName.trim(),
@@ -93,12 +85,13 @@ export default function RsvpForm({ submitted, onSubmit }) {
     setSubmitError("");
     setSubmitting(true);
     try {
-      await fetch(url.trim(), {
+      const res = await fetch("/api/rsvp", {
         method: "POST",
-        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
       });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "Something went wrong");
       onSubmit();
     } catch (err) {
       setSubmitError(
