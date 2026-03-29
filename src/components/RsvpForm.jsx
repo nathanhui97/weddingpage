@@ -93,25 +93,12 @@ export default function RsvpForm({ submitted, onSubmit }) {
     setSubmitError("");
     setSubmitting(true);
     try {
-      const res = await fetch(url.trim(), {
+      await fetch(url.trim(), {
         method: "POST",
+        mode: "no-cors",
         body: JSON.stringify(payload),
         headers: { "Content-Type": "text/plain;charset=utf-8" },
       });
-      const text = await res.text();
-      let data;
-      try {
-        data = JSON.parse(text);
-      } catch {
-        data = null;
-      }
-      if (!res.ok || !data?.ok) {
-        const msg =
-          (data && typeof data.error === "string" && data.error) ||
-          text ||
-          `Request failed (${res.status})`;
-        throw new Error(msg);
-      }
       onSubmit();
     } catch (err) {
       setSubmitError(
